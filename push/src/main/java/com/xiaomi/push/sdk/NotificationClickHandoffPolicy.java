@@ -10,6 +10,9 @@ package com.xiaomi.push.sdk;
  * launcher only when delivery is rejected or produces no visible UI.</p>
  */
 public final class NotificationClickHandoffPolicy {
+    private static final long NAVIGATION_TIMEOUT_MS = 2_000L;
+    private static final long TRANSITION_TIMEOUT_MS = 3_000L;
+
     public enum Action {
         DISPATCH_SDK_FIRST,
         START_DIRECT_TARGET,
@@ -36,13 +39,26 @@ public final class NotificationClickHandoffPolicy {
     }
 
     public static Action afterNavigationProbe(
-            boolean targetVisible, boolean timedOut, boolean canLaunchFallback) {
-        if (targetVisible) {
+            boolean handoffComplete, long elapsedMillis,
+            boolean userPresent, boolean handoffForeground) {
+        if (handoffComplete) {
             return Action.FINISH;
         }
-        if (!timedOut) {
+        if (elapsedMillis < NAVIGATION_TIMEOUT_MS) {
             return Action.WAIT_FOR_TARGET;
         }
-        return canLaunchFallback ? Action.START_FALLBACK : Action.FINISH;
+        if (!userPresent) {
+            return Action.FINISH;
+        }
+        // A cold target can pause the trampoline before its first opaque
+        // window stops it. Launching the app root during that transition
+        // competes with the SDK's deep link. Pause/focus loss is not proof of
+        // success (a dialog or the notification shade can also cause it), so
+        // allow a bounded transition and only launch while we own the UI.
+        if (handoffForeground) {
+            return Action.START_FALLBACK;
+        }
+        return elapsedMillis < TRANSITION_TIMEOUT_MS
+                ? Action.WAIT_FOR_TARGET : Action.FINISH;
     }
 }

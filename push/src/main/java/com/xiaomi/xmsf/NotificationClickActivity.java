@@ -55,7 +55,6 @@ public final class NotificationClickActivity extends Activity {
             "com.xiaomi.xmsf.extra.NOTIFICATION_TARGET_PACKAGE";
 
     private static final String TAG = "MiPushClick";
-    private static final long TARGET_VISIBILITY_TIMEOUT_MS = 2_000L;
     private static final long TARGET_VISIBILITY_POLL_MS = 50L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -74,6 +73,7 @@ public final class NotificationClickActivity extends Activity {
     private boolean clickFinished;
     private boolean notificationCancelled;
     private boolean stopped;
+    private boolean resumed;
     private long sdkDispatchStartedAt;
 
     private final Runnable targetVisibilityProbe = new Runnable() {
@@ -83,21 +83,30 @@ public final class NotificationClickActivity extends Activity {
                 return;
             }
             boolean userPresent = isUserPresent();
-            boolean targetVisible = userPresent && (isTargetTaskVisible() || stopped);
-            boolean timedOut = SystemClock.uptimeMillis() - sdkDispatchStartedAt
-                    >= TARGET_VISIBILITY_TIMEOUT_MS;
+            boolean targetVisible = userPresent && isTargetTaskVisible();
+            long elapsedMillis = SystemClock.uptimeMillis() - sdkDispatchStartedAt;
             NotificationClickHandoffPolicy.Action action =
                     NotificationClickHandoffPolicy.afterNavigationProbe(
-                            targetVisible, timedOut, userPresent);
+                            targetVisible || stopped, elapsedMillis, userPresent,
+                            resumed && hasWindowFocus());
             if (action == NotificationClickHandoffPolicy.Action.FINISH) {
-                finishAfterClick(targetVisible ? "TARGET_UI_VISIBLE" : "USER_NOT_PRESENT");
+                finishAfterClick(targetVisible ? "TARGET_UI_VISIBLE"
+                        : stopped ? "HANDOFF_STOPPED"
+                        : !userPresent ? "USER_NOT_PRESENT" : "HANDOFF_NOT_FOREGROUND");
             } else if (action == NotificationClickHandoffPolicy.Action.START_FALLBACK) {
                 startFallbackAndFinish("TARGET_UI_TIMEOUT");
             } else {
-                mainHandler.postDelayed(this, TARGET_VISIBILITY_POLL_MS);
+                scheduleTargetVisibilityProbe(TARGET_VISIBILITY_POLL_MS);
             }
         }
     };
+
+    private void scheduleTargetVisibilityProbe(long delayMillis) {
+        if (waitingForTargetNavigation && !clickFinished) {
+            mainHandler.removeCallbacks(targetVisibilityProbe);
+            mainHandler.postDelayed(targetVisibilityProbe, delayMillis);
+        }
+    }
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -109,11 +118,9 @@ public final class NotificationClickActivity extends Activity {
     protected void onStop() {
         super.onStop();
         stopped = true;
-        // An opaque target Activity stops this transparent trampoline. The
-        // process-importance probe covers target Activities that only pause it.
-        if (waitingForTargetNavigation && !clickFinished && isUserPresent()) {
-            mainHandler.post(targetVisibilityProbe);
-        }
+        // An opaque target or the user leaving this hand-off stops it. Neither
+        // case should launch another Activity over the UI that replaced us.
+        scheduleTargetVisibilityProbe(0L);
     }
 
     @Override
@@ -123,11 +130,23 @@ public final class NotificationClickActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        resumed = true;
+        scheduleTargetVisibilityProbe(0L);
+    }
+
+    @Override
+    protected void onPause() {
+        resumed = false;
+        super.onPause();
+        scheduleTargetVisibilityProbe(0L);
+    }
+
+    @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (!hasFocus && waitingForTargetNavigation && !clickFinished) {
-            mainHandler.post(targetVisibilityProbe);
-        }
+        scheduleTargetVisibilityProbe(0L);
     }
 
     @Override
@@ -218,7 +237,7 @@ public final class NotificationClickActivity extends Activity {
             cancelClickedNotification();
             sdkDispatchStartedAt = SystemClock.uptimeMillis();
             waitingForTargetNavigation = true;
-            mainHandler.post(targetVisibilityProbe);
+            scheduleTargetVisibilityProbe(0L);
         }
     }
 
@@ -335,7 +354,12 @@ public final class NotificationClickActivity extends Activity {
     }
 
     private boolean isTargetTaskVisible() {
-        if (pendingTargetPackage == null) {
+        if (pendingTargetPackage == null
+                || checkSelfPermission("android.permission.REAL_GET_TASKS")
+                != PackageManager.PERMISSION_GRANTED) {
+            // Being an updated system app does not grant the stock package's
+            // task permissions. Without access this API only sees our own
+            // tasks; rely on the foreground/lifecycle hand-off instead.
             return false;
         }
         ActivityManager activityManager = getSystemService(ActivityManager.class);
@@ -343,9 +367,8 @@ public final class NotificationClickActivity extends Activity {
             return false;
         }
         try {
-            // XMSF commonly has system-level task visibility. Prefer the actual
-            // top Activity because a process executing a broadcast receiver is
-            // also reported as IMPORTANCE_FOREGROUND even when it has no UI.
+            // Only an actual target Activity is a positive navigation signal;
+            // a push receiver can have foreground importance without any UI.
             @SuppressWarnings("deprecation")
             List<ActivityManager.RunningTaskInfo> tasks =
                     activityManager.getRunningTasks(1);
@@ -356,16 +379,10 @@ public final class NotificationClickActivity extends Activity {
                     return true;
                 }
             }
-            // Process importance is not a UI signal: a push receiver or a
-            // foreground service can make the target process visible while the
-            // user is still looking at the notification shade. Finishing the
-            // trampoline in that state exposes the launcher. The onStop signal
-            // above covers opaque target Activities; otherwise require an
-            // actual target Activity at the top of a task.
             return false;
         } catch (Throwable unavailable) {
-            // Usage access and hidden-API availability differ across third-party
-            // ROMs. onStop remains the portable opaque-Activity readiness signal.
+            // Task visibility varies across ROMs. Lifecycle and foreground
+            // ownership still prevent a fallback during target navigation.
             return false;
         }
     }

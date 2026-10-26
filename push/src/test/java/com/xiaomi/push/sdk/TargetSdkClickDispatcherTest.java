@@ -108,17 +108,17 @@ public class TargetSdkClickDispatcherTest {
     @Test
     public void navigationProbeUsesLauncherOnlyAfterBoundedTimeout() {
         assertEquals(NotificationClickHandoffPolicy.Action.WAIT_FOR_TARGET,
-                NotificationClickHandoffPolicy.afterNavigationProbe(false, false, true));
+                NotificationClickHandoffPolicy.afterNavigationProbe(false, 1_999L, true, true));
         assertEquals(NotificationClickHandoffPolicy.Action.FINISH,
-                NotificationClickHandoffPolicy.afterNavigationProbe(true, false, true));
+                NotificationClickHandoffPolicy.afterNavigationProbe(true, 200L, true, false));
         assertEquals(NotificationClickHandoffPolicy.Action.START_FALLBACK,
-                NotificationClickHandoffPolicy.afterNavigationProbe(false, true, true));
+                NotificationClickHandoffPolicy.afterNavigationProbe(false, 2_000L, true, true));
     }
 
     @Test
     public void navigationProbeDoesNotLaunchBehindKeyguard() {
         assertEquals(NotificationClickHandoffPolicy.Action.FINISH,
-                NotificationClickHandoffPolicy.afterNavigationProbe(false, true, false));
+                NotificationClickHandoffPolicy.afterNavigationProbe(false, 2_000L, false, true));
     }
 
     @Test
