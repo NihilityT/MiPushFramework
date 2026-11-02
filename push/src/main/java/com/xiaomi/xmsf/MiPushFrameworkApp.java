@@ -75,6 +75,7 @@ public class MiPushFrameworkApp extends Application {
         if (StartupWorkPolicy.shouldRunAppStartup(
                 isAppMainProc(this),
                 PushControllerUtils.isPrefsEnable(this))) {
+            PushControllerUtils.ensurePushRegistration(this);
             awakePushActivateService(PushControllerUtils.wrapContext(this));
             requestDozeWhiteList();
         }

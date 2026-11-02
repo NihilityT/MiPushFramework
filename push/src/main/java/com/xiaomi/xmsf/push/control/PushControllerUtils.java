@@ -132,6 +132,25 @@ public class PushControllerUtils {
         return !TextUtils.isEmpty(MiPushClient.getRegId(context));
     }
 
+    /**
+     * Recover the XMSF account when an upgrade or an interrupted registration left
+     * the local MiPush account missing. This is intentionally limited to the main
+     * process and is de-duplicated by the existing FirstRegister job id.
+     */
+    public static void ensurePushRegistration(Context context) {
+        if (context == null || !isPrefsEnable(context) || pushRegistered(context)
+                || !isAppMainProc(context)) {
+            return;
+        }
+        Context applicationContext = context.getApplicationContext();
+        if (applicationContext == null) {
+            applicationContext = context;
+        }
+        Context wrappedContext = wrapContext(applicationContext);
+        ScheduledJobManager.getInstance(wrappedContext)
+                .addOneShootJob(new FirstRegister(wrappedContext));
+    }
+
     private static SharedPreferences getPrefs(Context context) {
         Context applicationContext = context.getApplicationContext();
         return PreferenceManager.getDefaultSharedPreferences(
