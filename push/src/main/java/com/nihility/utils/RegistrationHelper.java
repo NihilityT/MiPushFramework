@@ -13,6 +13,7 @@ import com.xiaomi.xmpush.thrift.NotificationType;
 import com.xiaomi.xmpush.thrift.PushMetaInfo;
 import com.xiaomi.xmpush.thrift.XmPushActionContainer;
 import com.xiaomi.xmpush.thrift.XmPushActionNotification;
+import com.xiaomi.xmsf.BuildConfig;
 
 import top.trumeet.common.utils.Utils;
 
@@ -26,6 +27,9 @@ public class RegistrationHelper {
     }
 
     public static void tryForceRegister(String packageName) {
+        if (BuildConfig.APPLICATION_ID.equals(packageName)) {
+            return;
+        }
         byte[] msgBytes = XMPushUtils.packToBytes(
                 createForceRegisterMessage(packageName));
         Intent intent = new Intent(PushConstants.MIPUSH_ACTION_NEW_MESSAGE);
@@ -61,6 +65,11 @@ public class RegistrationHelper {
     }
 
     public void deleteRegistrationInfoAndRetryForceRegister() {
+        // XMSF owns the global MiPush account. Its mipush_account.xml is not
+        // per-application registration data and must never be deleted here.
+        if (BuildConfig.APPLICATION_ID.equals(packageName)) {
+            return;
+        }
         removeMiPushXml();
         MyPushMessageHandler.launchApp(context, createForceRegisterMessage(packageName));
         tryForceRegister(packageName);

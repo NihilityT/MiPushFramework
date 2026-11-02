@@ -17,7 +17,9 @@ public class XMPushServiceMessenger extends InternalMessenger {
     public final static String IntentStartForeground = "startForeground";
 
     private final XMPushService xmPushService;
-    private int connectionStatus;
+    // No connection exists until the service reports one. The old default (0)
+    // was exposed as "connecting" forever when no MiPush account/client existed.
+    private int connectionStatus = 2;
 
     public XMPushServiceMessenger(XMPushService context) {
         super(context);

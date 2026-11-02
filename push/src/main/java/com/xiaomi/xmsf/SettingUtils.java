@@ -103,7 +103,13 @@ public class SettingUtils {
         ApplicationPageOperation.MiPushApplications miPushApplications =
                 ApplicationPageOperation.getMiPushApplications();
         for (RegisteredApplication registeredApplication : miPushApplications.res) {
-            RegistrationHelper.tryForceRegister(registeredApplication.getPackageName());
+            String packageName = registeredApplication.getPackageName();
+            // XMSF owns the global MiPush account. Treating it as a client app
+            // would send a fake expiration event and can delete mipush_account.xml.
+            if (BuildConfig.APPLICATION_ID.equals(packageName)) {
+                continue;
+            }
+            RegistrationHelper.tryForceRegister(packageName);
         }
     }
 
