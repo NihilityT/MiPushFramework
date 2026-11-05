@@ -269,6 +269,8 @@
     <string name="mipush_services_not_found">未检测到标准 MiPush SDK 服务</string>
     <string name="mipush_services_unknown">无法确认推送服务状态</string>
     <string name="try_to_force_register_all_applications">尝试强制注册所有应用</string>
+    <string name="try_force_register_started">正在发送强制注册请求…</string>
+    <string name="try_force_register_sent">已向 %1$d 个应用发送强制注册请求</string>
     <string name="request_battery_whitelist">推送服务需要加入“电池优化”白名单才能正常运行。</string>
     <string name="group_notifications_for_same_session_title">聚合同一会话的所有通知</string>
     <string name="group_notifications_for_same_session_detail">同一会话通知将被折叠聚合，非会话通知不会被聚合</string>

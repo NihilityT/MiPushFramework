@@ -335,6 +335,8 @@ This could be the application doing a reverse registration, or the registration 
     <string name="mipush_services_not_found">Standard MiPush SDK services not detected</string>
     <string name="mipush_services_unknown">Unable to verify push service status</string>
     <string name="try_to_force_register_all_applications">Try to force register all applications</string>
+    <string name="try_force_register_started">Sending force-registration requests…</string>
+    <string name="try_force_register_sent">Sent force-registration requests to %1$d applications</string>
 
 
 </resources>

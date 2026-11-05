@@ -34,6 +34,11 @@ public class RegistrationHelper {
                 createForceRegisterMessage(packageName));
         Intent intent = new Intent(PushConstants.MIPUSH_ACTION_NEW_MESSAGE);
         intent.setPackage(packageName);
+        // The all-app force-register action is often used before the target app has
+        // been opened after installation or after its data was restored. Android
+        // otherwise suppresses broadcasts to a stopped package, so the repair
+        // option would silently skip exactly those applications.
+        intent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
         intent.putExtra(PushConstants.MIPUSH_EXTRA_PAYLOAD, msgBytes);
         intent.putExtra(PushConstants.MESSAGE_RECEIVE_TIME, System.currentTimeMillis());
 

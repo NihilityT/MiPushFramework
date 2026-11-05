@@ -100,17 +100,34 @@ public class SettingUtils {
     }
 
     public static void tryForceRegisterAllApplications() {
-        ApplicationPageOperation.MiPushApplications miPushApplications =
-                ApplicationPageOperation.getMiPushApplications();
-        for (RegisteredApplication registeredApplication : miPushApplications.res) {
-            String packageName = registeredApplication.getPackageName();
-            // XMSF owns the global MiPush account. Treating it as a client app
-            // would send a fake expiration event and can delete mipush_account.xml.
-            if (BuildConfig.APPLICATION_ID.equals(packageName)) {
-                continue;
+        Context context = Utils.getApplication();
+        Utils.makeText(context,
+                context.getString(R.string.try_force_register_started),
+                Toast.LENGTH_SHORT);
+        new Thread(() -> {
+            int sent = 0;
+            try {
+                ApplicationPageOperation.MiPushApplications miPushApplications =
+                        ApplicationPageOperation.getMiPushApplications();
+                for (RegisteredApplication registeredApplication : miPushApplications.res) {
+                    String packageName = registeredApplication.getPackageName();
+                    // XMSF owns the global MiPush account. Treating it as a client app
+                    // would send a fake expiration event and can delete mipush_account.xml.
+                    if (BuildConfig.APPLICATION_ID.equals(packageName)) {
+                        continue;
+                    }
+                    RegistrationHelper.tryForceRegister(packageName);
+                    sent++;
+                }
+            } catch (Throwable ignored) {
+                // Keep the debug action usable when one vendor package or a manifest probe
+                // fails. The toast still tells the user how many requests were dispatched.
             }
-            RegistrationHelper.tryForceRegister(packageName);
-        }
+            final int requestCount = sent;
+            Utils.makeText(context,
+                    context.getString(R.string.try_force_register_sent, requestCount),
+                    android.widget.Toast.LENGTH_SHORT);
+        }, "mipush-force-register").start();
     }
 
     public static void sendXMPPReconnectRequest(Context context) {
