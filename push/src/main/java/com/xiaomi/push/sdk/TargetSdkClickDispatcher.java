@@ -178,6 +178,51 @@ public final class TargetSdkClickDispatcher {
         }
     }
 
+    /**
+     * Deliver a synthetic control message through the target SDK receiver.
+     *
+     * Force-registration messages must reach the target SDK's broadcast
+     * receiver even when the app also exposes a service with the conventional
+     * PushMessageHandler name. Notification clicks keep using the service-first
+     * path above, while this method preserves the receiver permission contract.
+     */
+    public static DispatchResult dispatchBroadcastPayload(
+            Context context,
+            @Nullable XmPushActionContainer container,
+            @Nullable byte[] targetPayload) {
+        if (context == null || container == null || targetPayload == null
+                || targetPayload.length == 0
+                || MyMIPushNotificationHelper.getNotificationTargetPackage(container).isEmpty()) {
+            return DispatchResult.UNAVAILABLE;
+        }
+        String targetPackage = MyMIPushNotificationHelper
+                .getNotificationTargetPackage(container);
+        final Capability capability;
+        try {
+            capability = selectReceiverCapability(
+                    targetPackage, new AndroidCapabilitySource(context.getPackageManager()));
+        } catch (Throwable ignored) {
+            return DispatchResult.FAILED;
+        }
+        if (capability == null) {
+            return DispatchResult.UNAVAILABLE;
+        }
+
+        Intent targetIntent = new Intent(PushConstants.MIPUSH_ACTION_NEW_MESSAGE)
+                .setPackage(targetPackage)
+                .putExtra(PushConstants.MIPUSH_EXTRA_PAYLOAD, targetPayload)
+                .putExtra(PushConstants.MESSAGE_RECEIVE_TIME,
+                        Long.toString(System.currentTimeMillis()));
+        PushMetaInfo metaInfo = container.getMetaInfo();
+        try {
+            sendAsUserInitiatedPendingIntent(
+                    context, targetIntent, capability.kind, targetPackage, metaInfo);
+            return DispatchResult.BROADCAST_DELIVERY_ACCEPTED;
+        } catch (Throwable ignored) {
+            return DispatchResult.FAILED;
+        }
+    }
+
     private static void sendAsUserInitiatedPendingIntent(
             Context context,
             Intent targetIntent,
@@ -189,6 +234,11 @@ public final class TargetSdkClickDispatcher {
         int flags = PendingIntent.FLAG_CANCEL_CURRENT
                 | PendingIntent.FLAG_ONE_SHOT
                 | PendingIntent.FLAG_IMMUTABLE;
+        // The target SDK handler is a short-lived ordinary service. Using
+        // getForegroundService would make Android require startForeground()
+        // within the grace period, after which modern devices kill the handler
+        // before it can enqueue the MiPush message. The user-initiated send()
+        // below supplies the temporary background-start allowance instead.
         PendingIntent pendingIntent = kind == Kind.SERVICE
                 ? PendingIntent.getService(context, requestCode, targetIntent, flags)
                 : PendingIntent.getBroadcast(context, requestCode, targetIntent, flags);
@@ -220,6 +270,17 @@ public final class TargetSdkClickDispatcher {
             return new Capability(Kind.SERVICE, service);
         }
 
+        List<Candidate> receivers = source.receivers(
+                targetPackage, PushConstants.MIPUSH_ACTION_NEW_MESSAGE);
+        if (receivers == null || receivers.isEmpty()) {
+            return null;
+        }
+        return selectReceiverCapability(targetPackage, source);
+    }
+
+    @Nullable
+    private static Capability selectReceiverCapability(
+            String targetPackage, CapabilitySource source) {
         List<Candidate> receivers = source.receivers(
                 targetPackage, PushConstants.MIPUSH_ACTION_NEW_MESSAGE);
         if (receivers == null || receivers.isEmpty()) {

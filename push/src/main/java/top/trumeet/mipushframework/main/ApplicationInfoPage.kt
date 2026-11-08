@@ -184,12 +184,23 @@ class ApplicationInfoPage : ComponentActivity() {
                     .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(
-                    bitmap = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp),
-                    contentScale = ContentScale.Fit,
-                )
+                // Keep the original shortcut: tapping the application icon clears
+                // the target SDK's registration data and asks it to register again.
+                // This is useful even when the current state is Registered because
+                // the target SDK may still hold stale local registration state.
+                MiuixActionIconButton(onClick = {
+                    RegistrationHelper(
+                        context,
+                        applicationInfo.packageName
+                    ).deleteRegistrationInfoAndRetryForceRegister()
+                }) {
+                    Image(
+                        bitmap = icon,
+                        contentDescription = stringResource(R.string.registration_action_register_again),
+                        modifier = Modifier.size(40.dp),
+                        contentScale = ContentScale.Fit,
+                    )
+                }
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
