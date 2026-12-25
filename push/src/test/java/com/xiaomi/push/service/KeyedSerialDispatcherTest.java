@@ -267,8 +267,13 @@ public class KeyedSerialDispatcherTest {
         assertFalse("same-key submission must wait behind inline work",
                 secondFinished.await(100, TimeUnit.MILLISECONDS));
         // The unrelated queued command releases the only permit; the waiting
-        // same-key producer can then append behind the inline command.
+        // same-key producer can then append behind the inline command. Release
+        // the inline command only after that append: if it finished first, the
+        // key would be idle again and the producer would schedule a fresh drain
+        // on the delegate, which this test does not run.
         scheduled.get(0).run();
+        assertTrue("same-key submission must queue behind inline work",
+                awaitQueuedCommands(dispatcher, 1, 2, TimeUnit.SECONDS));
         releaseFirst.countDown();
         second.get(2, TimeUnit.SECONDS);
         first.get(2, TimeUnit.SECONDS);
@@ -371,6 +376,18 @@ public class KeyedSerialDispatcherTest {
         if (interrupted) {
             Thread.currentThread().interrupt();
         }
+    }
+
+    private static boolean awaitQueuedCommands(
+            KeyedSerialDispatcher<?> dispatcher, int expected, long timeout, TimeUnit unit) {
+        long deadline = System.nanoTime() + unit.toNanos(timeout);
+        while (System.nanoTime() < deadline) {
+            if (dispatcher.queuedCommandCountForTest() == expected) {
+                return true;
+            }
+            Thread.yield();
+        }
+        return dispatcher.queuedCommandCountForTest() == expected;
     }
 
     private static boolean awaitIdle(
