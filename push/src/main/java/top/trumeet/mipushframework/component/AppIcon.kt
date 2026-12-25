@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,6 +22,19 @@ lateinit var iconCache: ApplicationIconCache
 fun initIconCache(context: Context) {
     if (!::iconCache.isInitialized) {
         iconCache = ApplicationIconCache(context)
+    }
+}
+
+/** Called by the process lifecycle to release UI-only decoded artwork. */
+fun trimIconCache(level: Int) {
+    if (::iconCache.isInitialized) {
+        iconCache.trimMemory(level)
+    }
+}
+
+fun clearIconCache() {
+    if (::iconCache.isInitialized) {
+        iconCache.clearMemory()
     }
 }
 
@@ -40,5 +54,5 @@ fun AppIcon(packageName: String, appName: String?, modifier: Modifier = Modifier
             }
         }
     }
-    Image(icon, appName, modifier = modifier)
+    Image(icon, appName, modifier = modifier, contentScale = ContentScale.Fit)
 }

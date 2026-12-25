@@ -76,6 +76,19 @@
 
 
     <string name="debug_test_content">这是一个测试内容</string>
+    <string name="settings_mock_focus_notification">模拟焦点通知</string>
+    <string name="settings_mock_focus_notification_summary">发送携带 MIUI 官方焦点参数的测试通知，用于兼容性检查。</string>
+    <string name="notification_focus_channel_name">焦点通知</string>
+    <string name="notification_focus_channel_description">浮动配送进度更新</string>
+    <string name="notification_focus_stage_merchant">商家接单</string>
+    <string name="notification_focus_stage_courier">骑手配送</string>
+    <string name="notification_focus_stage_delivered">已送达</string>
+    <string name="notification_focus_stage_waiting">等待接单</string>
+    <string name="settings_focus_protocol_status">HyperOS 焦点协议</string>
+    <string name="settings_focus_protocol_available">SystemUI 已提供焦点协议 v%1$d，将转发焦点参数与图片 Bundle。</string>
+    <string name="settings_focus_protocol_unavailable">系统未声明可选的原生协议，仍会转发原始焦点参数，并保留安全的标准通知回退。</string>
+    <string name="debug_test_focus_title">焦点通知测试</string>
+    <string name="debug_test_focus_content">焦点参数生成时间：</string>
     <string name="settings_notify_on_register">应用注册时显示通知</string>
     <string name="settings_show_loaded_file_after_configurations_loaded">在配置加载完成后显示加载成功的配置文件</string>
     <string name="settings_debug_mode">启用调试模式</string>
@@ -83,6 +96,9 @@
     <string name="settings_show_all_events">事件列表中展示所有事件</string>
     <string name="settings_start_foreground_service">推送服务保活</string>
     <string name="settings_start_foreground_service_summary">显示一个前台通知来保活推送服务，可以通过禁用相应通知渠道来隐藏该通知</string>
+    <string name="settings_alarm_schedule_policy">息屏闹钟策略</string>
+    <string name="settings_alarm_schedule_exact">可使用精确唤醒，优先保证消息及时到达。</string>
+    <string name="settings_alarm_schedule_inexact">正在使用省电的非精确回退；点按可检查精确闹钟权限。</string>
 
     <string name="settings_icebox_permission">开启冰箱(IceBox)自动解冻支持</string>
     <string name="settings_icebox_permission_summary">点击通知栏时自动解冻冻结的App。
@@ -153,6 +169,13 @@
     <!-- For Just format -->
     <string name="action_edit_permission_title">修改权限（保存 ----></string>
     <string name="action_app_info">应用信息</string>
+    <string name="action_replay_notification">手动弹出通知</string>
+    <string name="event_replay_ready">可以再次弹出这条通知。</string>
+    <string name="event_replay_dispatched">已请求再次弹出通知。</string>
+    <string name="event_replay_service_unavailable">推送服务未运行，请启动服务后重试。</string>
+    <string name="event_replay_invalid_payload">这条记录没有有效的通知内容。</string>
+    <string name="event_replay_unsupported">只有通知记录可以再次弹出。</string>
+    <string name="event_replay_failed">通知再次弹出失败。</string>
     <!-- For Long ago format -->
     <string name="permissions">权限</string>
 
@@ -163,16 +186,34 @@
     <string name="permission_notification_on_register">注册时显示通知</string>
     <string name="permission_summary_notification_on_register">需要在设置-高级配置中打开全局注册通知开关</string>
     <string name="register_type_allow">允许并自动注册</string>
-
     <string name="register_type_deny">阻止注册</string>
     <string name="register_type_ask">询问（默认）</string>
     <string name="settings_enhance">增强</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_floating_bottom_navigation">悬浮底部导航栏</string>
+    <string name="settings_floating_bottom_navigation_summary">以悬浮圆角岛的形式展示底部导航栏</string>
     <string name="settings_service_setting">服务配置</string>
     <string name="settings_service_advance_setting">高级配置</string>
+    <string name="settings_notification_permission">通知权限</string>
+    <string name="settings_notification_permission_not_required">此系统版本由系统通知设置统一管理。</string>
+    <string name="settings_notification_permission_granted">已允许，可显示焦点通知与普通通知。</string>
+    <string name="settings_notification_permission_request">点按以允许 Android 13 及以上版本显示通知。</string>
+    <string name="settings_notification_permission_denied">权限已被拒绝，点按可再次请求。</string>
+    <string name="settings_notification_permission_blocked">权限已被禁止，点按打开系统通知设置。</string>
 
     <!-- Settings -->
     <string name="settings_summary_service_advance_setting">进入高级配置界面</string>
     <string name="settings_configuration_directory">设置配置目录</string>
+    <string name="settings_configuration_diagnostics">配置引用检查</string>
+    <string name="settings_configuration_diagnostics_checking">正在检查配置引用…</string>
+    <string name="settings_configuration_diagnostics_not_configured">尚未选择配置目录。</string>
+    <string name="settings_configuration_diagnostics_ready">未发现缺失的配置引用。</string>
+    <string name="settings_configuration_diagnostics_missing">发现 %1$d 个缺失的配置引用，相关规则可能不会生效。</string>
+    <string name="settings_configuration_diagnostics_failed">无法读取或解析配置目录。</string>
+    <string name="settings_configuration_diagnostics_refresh">重新检查</string>
+    <string name="settings_configuration_diagnostics_source">来源</string>
+    <string name="settings_configuration_diagnostics_owner">所属配置</string>
+    <string name="settings_configuration_diagnostics_reference">引用</string>
     <string name="settings_XMPP_server">设置 XMPP 服务器</string>
     <string name="settings_XMPP_server_summary">设置 发送/接收 消息的服务器</string>
 
@@ -207,64 +248,40 @@
     <string name="app_registered_error">注册异常</string>
 
 
-    <string name="request_battery_whitelist">Push 应用需要被加入“电池优化”白名单才能正常运行</string>
-    <string name="status_app_not_registered">未注册</string>
-    <string name="footer_app_ignored_not_registered">已忽略 %1$s 个未使用系统推送的应用</string>
-
-    <string name="status_app_not_registered_detail_without_fake_suggest"><![CDATA[
-应用是否注册由其自行决定，应用一般在其启动时自动注册。部分应用只在MIUI设备上发起注册。\n如有疑问，欢迎参阅 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BC%8F%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88">应用程序注册问题解决方案</a></b> 和 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E5%BA%94%E7%94%A8%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98">[帮助] 应用注册问题</a></b>。
-    ]]></string>
-
-    <string name="status_app_not_registered_detail_with_fake_suggest"><![CDATA[
-应用是否注册由其自行决定，应用一般在其启动时自动注册。部分应用只在MIUI设备上发起注册，使用 <b><a href="https://github.com/Magisk-Modules-Repo/MiPushFake">Magisk 全局伪装模块</a></b> 和 <b><a href="https://github.com/TimothyZhang023/Riru-MiPushFake">Magisk 单应用伪装</a></b> 可以增加注册几率。如有疑问，欢迎参阅 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BC%8F%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88">应用程序注册问题解决方案</a></b> 和 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E5%BA%94%E7%94%A8%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98">[帮助] 应用注册问题</a></b>。
-    ]]></string>
-    <string name="status_app_registered_error_desc"><![CDATA[
-注册异常一般是应用注册后又进行了反注册（可能是应用中的推送设置已停用从而主动取消注册），或者应用已存储的推送注册信息与推送服务的注册信息不匹配。如果您不需要该应用的推送，或者该应用仍然正常推送消息，可以忽略此问题。另请参阅 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E6%B3%A8%E5%86%8C%E5%BC%82%E5%B8%B8">[帮助] 注册异常</a></b>。
-    ]]></string>
-    <string name="status_app_not_registered_title">未注册</string>
     <string name="status_app_registered_error_title">注册异常</string>
-
-    <string name="settings_debug">调试</string>
-    <string name="help_article_can_not_receive_push">无法收到推送</string>
-    <string name="help_article_register_error">注册异常</string>
-    <string name="help_article_no_register">注册列表为空</string>
-
+    <string name="status_app_registered_error_desc"><![CDATA[可能是应用进行了反向注册，或者注册信息与推送服务不匹配。另见 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E6%B3%A8%E5%86%8C%E5%BC%82%E5%B8%B8">[帮助] 注册异常</a></b>。]]></string>
+    <string name="status_app_not_registered_title">未注册</string>
+    <string name="status_app_not_registered">未注册</string>
+    <string name="footer_app_ignored_not_registered">已忽略 %1$s 个无 MiPush SDK 的应用</string>
+    <string name="status_app_not_registered_detail_without_fake_suggest"><![CDATA[注册由应用决定并主动发起，通常在打开应用时自动进行。部分应用只在检测到小米设备时才进行注册。另见：<b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BC%8F%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88">应用程式注册问题解决方案</a></b> 和 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E5%BA%94%E7%94%A8%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98">[帮助] 应用注册问题</a></b>。]]></string>
+    <string name="status_app_not_registered_detail_with_fake_suggest"><![CDATA[注册由应用决定并主动发起，通常在打开应用时自动进行。部分应用只在检测到小米设备时才进行注册，您可以尝试 <b><a href="https://github.com/Magisk-Modules-Repo/MiPushFake">Magisk 全局伪装模块</a></b> 或 <b><a href="https://github.com/TimothyZhang023/Riru-MiPushFake">Magisk 单应用伪装模块</a></b> 以增加成功率。另见：<b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BC%8F%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88">应用程式注册问题解决方案</a></b> 和 <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E5%BA%94%E7%94%A8%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98">[帮助] 应用注册问题</a></b>。]]></string>
+    <string name="registration_action_register_now">立即注册</string>
+    <string name="registration_action_register_again">重新注册</string>
+    <string name="registration_action_description">这会清除目标应用现有的推送注册信息，并请求它重新向推送服务注册。目标应用可能会被打开或重启。</string>
+    <string name="action_search">搜索</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_back_to_top">回到顶部</string>
+    <string name="application_filter_all">全部</string>
+    <string name="application_filter_registered">已注册</string>
+    <string name="application_filter_unregistered">有问题</string>
+    <string name="application_filter_not_registered">未注册</string>
+    <string name="last_receive">最近接收时间：</string>
+    <string name="mipush_services_not_found">未检测到标准 MiPush SDK 服务</string>
+    <string name="mipush_services_unknown">无法确认推送服务状态</string>
+    <string name="try_to_force_register_all_applications">尝试强制注册所有应用</string>
+    <string name="try_force_register_started">正在发送强制注册请求…</string>
+    <string name="try_force_register_sent">已向 %1$d 个应用发送强制注册请求</string>
+    <string name="request_battery_whitelist">推送服务需要加入“电池优化”白名单才能正常运行。</string>
+    <string name="group_notifications_for_same_session_title">聚合同一会话的所有通知</string>
+    <string name="group_notifications_for_same_session_detail">同一会话通知将被折叠聚合，非会话通知不会被聚合</string>
+    <string name="group_notifications_for_same_session_clear_title">点击会话通知时清除该会话的所有通知</string>
+    <string name="show_pass_through">将“透传”消息以通知形式展示</string>
     <string name="settings_manage_app_notifications">管理通知</string>
-    <string name="settings_manage_app_notifications_summary">控制本应用所发通知的声音、重要度等细节。</string>
-    <string-array name="pref_title_access_mode_list_titles">
-        <item>使用情况访问 API（性能好，推荐）</item>
-        <item>辅助模式（兼容性更好）</item>
-    </string-array>
+    <string name="settings_manage_app_notifications_summary">控制应用的通知声音、重要程度等。</string>
 
-
-    <string-array name="pref_title_access_mode_list_values">
-        <item>0</item>
-        <item>1</item>
-    </string-array>
     <string-array name="register_types">
         <item>@string/register_type_ask</item>
         <item>@string/register_type_allow</item>
         <item>@string/register_type_deny</item>
     </string-array>
-    <string name="group_notifications_for_same_session_title">堆叠同一会话的所有通知</string>
-    <string name="group_notifications_for_same_session_detail">同一会话的所有通知将会堆叠为一组，这会导致非会话通知无法堆叠</string>
-    <string name="group_notifications_for_same_session_clear_title">会话通知被点击时清空整个会话通知组</string>
-    <string name="show_pass_through">将透传消息作为通知显示</string>
-    <string name="notification_channels">通知渠道</string>
-    <string name="notification_channels_delete">删除</string>
-    <string name="notification_channels_setting">设置</string>
-    <string name="notification_channels_copy_id">复制 ID</string>
-
-    <string name="message_type_notification">通知消息</string>
-    <string name="message_type_pass_through">透传消息</string>
-    <string name="action_notify">发出通知</string>
-    <string name="action_configurate">执行配置</string>
-    <string name="action_search">搜索</string>
-    <string name="last_receive">最近推送：</string>
-    <string name="mipush_services_not_found">找不到服务</string>
-    <string name="try_to_force_register_all_applications">尝试强制注册所有应用</string>
-    <string name="wizard_title_ignore_battery_optimizations_permission">忽略电池优化</string>
-    <string name="wizard_title_ignore_battery_optimizations_text">您需要授予“忽略电池优化”权限，否则您可能将无法在后台运行mipush服务。</string>
-
-
 </resources>

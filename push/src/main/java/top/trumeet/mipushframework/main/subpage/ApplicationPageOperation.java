@@ -3,6 +3,7 @@ package top.trumeet.mipushframework.main.subpage;
 import static top.trumeet.mipush.provider.db.RegisteredApplicationDb.registerApplication;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -21,13 +22,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import top.trumeet.common.utils.ElapsedTimer;
 import top.trumeet.common.utils.Utils;
 import top.trumeet.mipush.provider.db.EventDb;
+import top.trumeet.mipush.provider.db.RegistrationEvidenceResolver;
 import top.trumeet.mipush.provider.db.RegisteredApplicationDb;
 import top.trumeet.mipush.provider.entities.RegisteredApplication;
 import top.trumeet.mipushframework.utils.MiPushManifestChecker;
@@ -45,6 +49,10 @@ public class ApplicationPageOperation {
         final List<PackageInfo> packageInfos = getPackagesOnDevice();
         miPushApplications.totalPkg = packageInfos.size();
         logger.d("[loadApp] get package info ms: %d", timer.restart());
+
+        mergeActiveRegistrationPackages(
+                Utils.getApplication(), packageInfos, registeredPkgs);
+        logger.d("[loadApp] merge active registrations ms: %d", timer.restart());
 
         removePackagesThatNotSupportMiPushServices(packageInfos, registeredPkgs);
         logger.d("[loadApp] filter not service package ms: %d", timer.restart());
@@ -104,7 +112,10 @@ public class ApplicationPageOperation {
         } else {
             application = registerApplication(currentAppPkgName);
         }
-        application.existServices = hasMiPushServices(checker, info);
+        RegisteredApplication.ServiceProbeState probeState = probeMiPushServices(checker, info);
+        application.setServiceProbeState(probeState);
+        // Keep the legacy boolean populated for Java/Kotlin callers and older UI code.
+        application.existServices = probeState == RegisteredApplication.ServiceProbeState.PRESENT;
         return application;
     }
 
@@ -120,11 +131,49 @@ public class ApplicationPageOperation {
 
     public static boolean shouldShowInList(PackageInfo info, Map<String, RegisteredApplication> registeredPkgs, MiPushManifestChecker checker) {
         return isApplicationInstalled(info) &&
-                (isPackageStoredInDB(registeredPkgs, info) || hasMiPushServices(checker, info));
+                (isPackageStoredInDB(registeredPkgs, info) ||
+                        probeMiPushServices(checker, info) == RegisteredApplication.ServiceProbeState.PRESENT);
     }
 
+    /**
+     * Probe the target application's MiPush SDK services without collapsing a probe failure into
+     * "missing".  PackageManager may hide service metadata for system apps or a ROM may not expose
+     * the checker implementation; both cases are UNKNOWN and should not be rendered as an error.
+     */
+    public static RegisteredApplication.ServiceProbeState probeMiPushServices(
+            MiPushManifestChecker checker, PackageInfo info) {
+        if (checker == null || info == null || info.services == null) {
+            return RegisteredApplication.ServiceProbeState.UNKNOWN;
+        }
+        try {
+            return mapServiceCheckResult(checker.checkServicesState(info));
+        } catch (Throwable ignored) {
+            // A checker implementation is loaded from the system push package and may fail on
+            // vendor-specific metadata.  Preserve that distinction for the UI.
+            return RegisteredApplication.ServiceProbeState.UNKNOWN;
+        }
+    }
+
+    /** Pure mapping kept separate so probe-state behavior can be tested without Android services. */
+    public static RegisteredApplication.ServiceProbeState mapServiceCheckResult(
+            MiPushManifestChecker.ServiceCheckResult result) {
+        if (result == null) {
+            return RegisteredApplication.ServiceProbeState.UNKNOWN;
+        }
+        switch (result) {
+            case PRESENT:
+                return RegisteredApplication.ServiceProbeState.PRESENT;
+            case MISSING:
+                return RegisteredApplication.ServiceProbeState.MISSING;
+            case UNKNOWN:
+            default:
+                return RegisteredApplication.ServiceProbeState.UNKNOWN;
+        }
+    }
+
+    /** Legacy boolean API retained for callers that only need a positive capability check. */
     public static boolean hasMiPushServices(MiPushManifestChecker checker, PackageInfo info) {
-        return checker != null && checker.checkServices(info);
+        return probeMiPushServices(checker, info) == RegisteredApplication.ServiceProbeState.PRESENT;
     }
 
     public static boolean isPackageStoredInDB(Map<String, RegisteredApplication> registeredPkgs, PackageInfo info) {
@@ -159,6 +208,79 @@ public class ApplicationPageOperation {
             registeredPkgs.put(application.getPackageName(), application);
         }
         return registeredPkgs;
+    }
+
+    /**
+     * System-integrated and receiver-only clients may be present in the SDK's active registry
+     * without declaring the two standard client services. Include those installed packages by
+     * runtime capability, not by vendor or package-name lists.
+     */
+    static void mergeActiveRegistrationPackages(
+            Context context,
+            List<PackageInfo> packageInfos,
+            Map<String, RegisteredApplication> registeredPkgs) {
+        if (context == null || packageInfos == null || registeredPkgs == null) {
+            return;
+        }
+        Set<String> installedPackages = new HashSet<>();
+        for (PackageInfo packageInfo : packageInfos) {
+            if (packageInfo != null && packageInfo.applicationInfo != null
+                    && isApplicationInstalled(packageInfo)) {
+                installedPackages.add(packageInfo.packageName);
+            }
+        }
+        for (String packageName : getActiveRegistryPackages(context)) {
+            if (installedPackages.contains(packageName)
+                    && !registeredPkgs.containsKey(packageName)) {
+                registeredPkgs.put(packageName, registerApplication(packageName));
+            }
+        }
+    }
+
+    /** Reads the SDK registry once; absence is deliberately not treated as unregistration. */
+    static Set<String> getActiveRegistryPackages(Context context) {
+        Set<String> packages = new HashSet<>();
+        if (context == null) {
+            return packages;
+        }
+        SharedPreferences registry =
+                context.getSharedPreferences("pref_registered_pkg_names", Context.MODE_PRIVATE);
+        for (Map.Entry<String, ?> entry : registry.getAll().entrySet()) {
+            Object value = entry.getValue();
+            if (!TextUtils.isEmpty(entry.getKey())
+                    && value != null
+                    && !TextUtils.isEmpty(value.toString())) {
+                packages.add(entry.getKey());
+            }
+        }
+        return packages;
+    }
+
+    /** Snapshot actual delivery times once so list refresh never scans notification history. */
+    static Map<String, Long> getLastReceiveTimes(Context context) {
+        Map<String, Long> receiveTimes = new HashMap<>();
+        if (context == null) {
+            return receiveTimes;
+        }
+        SharedPreferences preferences =
+                context.getSharedPreferences("last_receive_time", Context.MODE_PRIVATE);
+        for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
+            if (entry.getValue() instanceof Long) {
+                receiveTimes.put(entry.getKey(), (Long) entry.getValue());
+            }
+        }
+        return receiveTimes;
+    }
+
+    /** Read the persisted SDK state directly; the vendored runtime's cold-start cache is lossy. */
+    static Set<String> getExplicitlyUnregisteredPackages(Context context) {
+        if (context == null) {
+            return new HashSet<>();
+        }
+        String persisted = context.getSharedPreferences(
+                "mipush_app_info", Context.MODE_PRIVATE)
+                .getString("unregistered_pkg_names", "");
+        return RegistrationEvidenceResolver.parsePersistedPackageSet(persisted);
     }
 
     static void removeApplicationsThatQueryNotMatched(MiPushApplications miPushApplications, String query) {
@@ -229,19 +351,28 @@ public class ApplicationPageOperation {
         ElapsedTimer totalTimer = new ElapsedTimer();
         ElapsedTimer timer = new ElapsedTimer();
         EventDb.RegistrationInfo registrationInfo = EventDb.queryRegistered();
+        Set<String> activeRegistryPackages = getActiveRegistryPackages(context);
+        Set<String> explicitlyUnregisteredPackages =
+                getExplicitlyUnregisteredPackages(context);
+        Map<String, Long> lastReceiveTimes = getLastReceiveTimes(context);
         logger.d("[updateApp] get registeredPkgsFromEvents ms: %d", timer.restart());
 
         for (RegisteredApplication application : list) {
             String pkg = application.getPackageName();
             application.appName = Global.ApplicationNameCache()
                     .getAppName(context, pkg).toString();
-            if (registrationInfo.registered.contains(pkg)) {
-                application.setRegisteredType(RegisteredApplication.RegisteredType.Registered);
-            } else if (registrationInfo.unregistered.contains(pkg)) {
-                application.setRegisteredType(RegisteredApplication.RegisteredType.Unregistered);
-            } else {
-                application.setRegisteredType(RegisteredApplication.RegisteredType.NotRegistered);
-            }
+            long lastReceiveTime = lastReceiveTimes.containsKey(pkg)
+                    ? lastReceiveTimes.get(pkg) : 0L;
+            boolean newerReceiveEvidence = RegistrationEvidenceResolver
+                    .isReceiveEvidenceNewer(
+                            lastReceiveTime,
+                            registrationInfo.latestControlEvidenceTime.get(pkg));
+            application.setRegisteredType(RegistrationEvidenceResolver.resolve(
+                    explicitlyUnregisteredPackages.contains(pkg),
+                    activeRegistryPackages.contains(pkg),
+                    registrationInfo.registered.contains(pkg),
+                    newerReceiveEvidence,
+                    !newerReceiveEvidence && registrationInfo.unregistered.contains(pkg)));
             RegisteredApplicationDb.update(application);
         }
         logger.d("[updateApp] update app ms: %d", timer.restart());

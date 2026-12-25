@@ -51,6 +51,7 @@
 
 
     <string name="settings_options">Config</string>
+    <string name="settings_experimental">Experimental</string>
 
 
     <string name="pref_title_access_mode">Foreground app detection mode</string>
@@ -80,6 +81,13 @@
     <string name="settings_mock_notification_summary">Tap to send a simulated test message.</string>
     <string name="debug_test_title">This is Title</string>
     <string name="debug_test_content">This is Content</string>
+    <string name="settings_mock_focus_notification">Simulate focus notification</string>
+    <string name="settings_mock_focus_notification_summary">Send a notification carrying the official MIUI focus payload for compatibility testing.</string>
+    <string name="settings_focus_protocol_status">HyperOS focus protocol</string>
+    <string name="settings_focus_protocol_available">SystemUI protocol v%1$d is available. Focus payloads and image bundles will be forwarded.</string>
+    <string name="settings_focus_protocol_unavailable">SystemUI did not advertise the optional native protocol. The original focus payload will still be forwarded with a safe standard fallback.</string>
+    <string name="debug_test_focus_title">Focus notification test</string>
+    <string name="debug_test_focus_content">Focus payload generated at </string>
     <string name="accessibility_desc">Used for the alternate foreground application detection mode, higher compatibility, but poor performance.</string>
     <string name="settings_notify_on_register">Notify On App Register</string>
     <string name="settings_show_loaded_file_after_configurations_loaded">Show Loaded File After Configurations Loaded</string>
@@ -88,6 +96,9 @@
     <string name="settings_show_all_events">Display all events</string>
     <string name="settings_start_foreground_service">Keep MiPush alive</string>
     <string name="settings_start_foreground_service_summary">show a foreground notification to keep alive, you can hide it by disable notification channel</string>
+    <string name="settings_alarm_schedule_policy">Idle alarm policy</string>
+    <string name="settings_alarm_schedule_exact">Exact wake-up is available for the most reliable delivery.</string>
+    <string name="settings_alarm_schedule_inexact">Using the power-saving inexact fallback. Tap to review exact-alarm access.</string>
 
 
 
@@ -170,7 +181,21 @@ Please grant the <b>Run in the background or wake up</b> permissions.
     <string name="action_edit_permission_title">Edit Permissions (Save by ----></string>
     <string name="action_app_info">App Info</string>
     <string name="action_notify">send notification</string>
+    <string name="action_replay_notification">Show again</string>
     <string name="action_configurate">run configuration</string>
+    <string name="event_replay_ready">Ready to show this notification again.</string>
+    <string name="event_replay_dispatched">Notification replay requested.</string>
+    <string name="event_replay_service_unavailable">Push service is not running. Start it and try again.</string>
+    <string name="event_replay_invalid_payload">This record has no valid notification payload.</string>
+    <string name="event_replay_unsupported">Only notification records can be shown again.</string>
+    <string name="event_replay_failed">Could not replay this notification.</string>
+
+    <string name="notification_focus_channel_name">Focus updates</string>
+    <string name="notification_focus_channel_description">Floating progress updates</string>
+    <string name="notification_focus_stage_merchant">Merchant accepted</string>
+    <string name="notification_focus_stage_courier">Courier delivering</string>
+    <string name="notification_focus_stage_delivered">Delivered</string>
+    <string name="notification_focus_stage_waiting">Waiting for acceptance</string>
 
     <!-- Permission -->
     <string name="permissions">Permissions</string>
@@ -189,25 +214,42 @@ Please grant the <b>Run in the background or wake up</b> permissions.
         <item>@string/register_type_deny</item>
     </string-array>
 
-
     <string name="notification_channels">Notification Channels</string>
     <string name="notification_channels_delete">Delete</string>
     <string name="notification_channels_setting">Setting</string>
     <string name="notification_channels_copy_id">Copy ID</string>
 
     <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_floating_bottom_navigation">Floating bottom navigation bar</string>
+    <string name="settings_floating_bottom_navigation_summary">Display navigation bar as a floating island with rounded corners</string>
     <string name="settings_enhance">Enhances</string>
     <string name="settings_service_setting">Push configs</string>
     <string name="settings_service_advance_setting">Advanced</string>
+    <string name="settings_notification_permission">Notification permission</string>
+    <string name="settings_notification_permission_not_required">Managed by Android notification settings on this system version.</string>
+    <string name="settings_notification_permission_granted">Allowed. Focus and standard notifications can be displayed.</string>
+    <string name="settings_notification_permission_request">Tap to allow notifications on Android 13 or later.</string>
+    <string name="settings_notification_permission_denied">Permission was denied. Tap to ask again.</string>
+    <string name="settings_notification_permission_blocked">Permission is blocked. Tap to open system notification settings.</string>
     <string name="settings_summary_service_advance_setting">Advanced configurations interface</string>
     <string name="settings_configuration_directory">Change configuration directory</string>
+    <string name="settings_configuration_diagnostics">Configuration reference check</string>
+    <string name="settings_configuration_diagnostics_checking">Checking configuration references…</string>
+    <string name="settings_configuration_diagnostics_not_configured">No configuration directory selected.</string>
+    <string name="settings_configuration_diagnostics_ready">No missing configuration references.</string>
+    <string name="settings_configuration_diagnostics_missing">%1$d missing configuration reference(s); related rules may not take effect.</string>
+    <string name="settings_configuration_diagnostics_failed">Unable to read or parse the configuration directory.</string>
+    <string name="settings_configuration_diagnostics_refresh">Re-check</string>
+    <string name="settings_configuration_diagnostics_source">Source</string>
+    <string name="settings_configuration_diagnostics_owner">Owner</string>
+    <string name="settings_configuration_diagnostics_reference">Reference</string>
     <string name="settings_XMPP_server">Set XMPP server</string>
     <string name="settings_XMPP_server_summary">Set send/receive message server</string>
 
     <string name="settings_debug">Debug</string>
     <string name="settings_get_log">Get debugging logs</string>
     <string name="settings_get_log_summary">Tap to sharing logs file, submit it to your issue if you can.</string>
-
 
     <!-- Recent Activity -->
     <string name="recent_activity_view">View recent events</string>
@@ -241,6 +283,9 @@ Registration is determined and initiated by the application and generally begins
 Registration is determined and initiated by the application and generally begins automatically when the application is launched. Some apps are only registered when finding a XiaoMi devices, you can try <b><a href="https://github.com/Magisk-Modules-Repo/MiPushFake">Magisk global-level module</a></b> or <b><a href="https://github.com/TimothyZhang023/Riru-MiPushFake">Magisk apps-level module</a></b> to increase success. See also: <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%E5%BA%94%E7%94%A8%E7%A8%8B%E5%BC%8F%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98%E8%A7%A3%E5%86%B3%E6%96%B9%E6%A1%88">应用程式注册问题解决方案</a></b> and <b><a href="https://github.com/MiPushFramework/MiPushFramework/wiki/%5B%E5%B8%AE%E5%8A%A9%5D-%E5%BA%94%E7%94%A8%E6%B3%A8%E5%86%8C%E9%97%AE%E9%A2%98">[帮助] 应用注册问题</a></b>.
     ]]></string>
     <string name="status_app_not_registered_title">Unregistered</string>
+    <string name="registration_action_register_now">Register now</string>
+    <string name="registration_action_register_again">Register again</string>
+    <string name="registration_action_description">This clears the target app\'s existing push registration data and asks it to register with the push service again. The target app may be opened or restarted.</string>
 
     <string name="group_notifications_for_same_session_title">Group all notifications for the same session</string>
     <string name="group_notifications_for_same_session_detail">the same session notifications will be group, and the non-session notifications will not be group</string>
@@ -280,9 +325,18 @@ This could be the application doing a reverse registration, or the registration 
     <string name="group_notifications_for_same_session_clear_title">clear all notifications of session when the notification of session was clicked</string>
     <string name="show_pass_through">show \"pass through\" message as notification</string>
     <string name="action_search">Search</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_back_to_top">Back to top</string>
+    <string name="application_filter_all">All</string>
+    <string name="application_filter_registered">Registered</string>
+    <string name="application_filter_unregistered">Has problems</string>
+    <string name="application_filter_not_registered">Not registered</string>
     <string name="last_receive">last receive: </string>
-    <string name="mipush_services_not_found">Services Not Found</string>
+    <string name="mipush_services_not_found">Standard MiPush SDK services not detected</string>
+    <string name="mipush_services_unknown">Unable to verify push service status</string>
     <string name="try_to_force_register_all_applications">Try to force register all applications</string>
+    <string name="try_force_register_started">Sending force-registration requests…</string>
+    <string name="try_force_register_sent">Sent force-registration requests to %1$d applications</string>
 
 
 </resources>

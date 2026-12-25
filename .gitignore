@@ -1,11 +1,15 @@
 *.iml
 .gradle
+.kotlin/
 /local.properties
 .DS_Store
 /build
 /captures
 .externalNativeBuild
 .yuuta.jks
+*.jks
+*.keystore
+.mipush-project-signing.env
 gradle.properties
 gen/
 debug/
@@ -14,3 +18,4 @@ release/
 .project
 org.eclipse.buildship.core.prefs
 .idea
+.analysis/

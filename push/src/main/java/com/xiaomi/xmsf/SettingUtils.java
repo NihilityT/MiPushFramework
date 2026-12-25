@@ -62,15 +62,37 @@ public class SettingUtils {
     }
 
     public static void startMiPushServiceAsForegroundService(Context context) {
-        new InternalMessenger(context).send(new Intent(XMPushServiceMessenger.IntentStartForeground));
+        try (InternalMessenger messenger = new InternalMessenger(context)) {
+            messenger.send(new Intent(XMPushServiceMessenger.IntentStartForeground));
+        }
     }
 
     public static void notifyMockNotification(Context context) {
         String packageName = BuildConfig.APPLICATION_ID;
+        if (!NotificationController.areNotificationsEnabled(context, packageName)) {
+            Utils.makeText(context,
+                    context.getString(R.string.settings_notification_permission_blocked),
+                    Toast.LENGTH_LONG);
+            return;
+        }
         Date date = new Date();
         String title = context.getString(R.string.debug_test_title);
         String description = context.getString(R.string.debug_test_content) + date.toString();
         NotificationController.test(context, packageName, title, description);
+    }
+
+    public static void notifyMockFocusNotification(Context context) {
+        String packageName = BuildConfig.APPLICATION_ID;
+        if (!NotificationController.areNotificationsEnabled(context, packageName)) {
+            Utils.makeText(context,
+                    context.getString(R.string.settings_notification_permission_blocked),
+                    Toast.LENGTH_LONG);
+            return;
+        }
+        Date date = new Date();
+        String title = context.getString(R.string.debug_test_focus_title);
+        String description = context.getString(R.string.debug_test_focus_content) + date;
+        NotificationController.testFocus(context, packageName, title, description);
     }
 
     public static boolean isIceBoxInstalled() {
@@ -78,16 +100,40 @@ public class SettingUtils {
     }
 
     public static void tryForceRegisterAllApplications() {
-        ApplicationPageOperation.MiPushApplications miPushApplications =
-                ApplicationPageOperation.getMiPushApplications();
-        for (RegisteredApplication registeredApplication : miPushApplications.res) {
-            RegistrationHelper.tryForceRegister(registeredApplication.getPackageName());
-        }
+        Context context = Utils.getApplication();
+        Utils.makeText(context,
+                context.getString(R.string.try_force_register_started),
+                Toast.LENGTH_SHORT);
+        new Thread(() -> {
+            int sent = 0;
+            try {
+                ApplicationPageOperation.MiPushApplications miPushApplications =
+                        ApplicationPageOperation.getMiPushApplications();
+                for (RegisteredApplication registeredApplication : miPushApplications.res) {
+                    String packageName = registeredApplication.getPackageName();
+                    // XMSF owns the global MiPush account. Treating it as a client app
+                    // would send a fake expiration event and can delete mipush_account.xml.
+                    if (BuildConfig.APPLICATION_ID.equals(packageName)) {
+                        continue;
+                    }
+                    RegistrationHelper.tryForceRegister(packageName);
+                    sent++;
+                }
+            } catch (Throwable ignored) {
+                // Keep the debug action usable when one vendor package or a manifest probe
+                // fails. The toast still tells the user how many requests were dispatched.
+            }
+            final int requestCount = sent;
+            Utils.makeText(context,
+                    context.getString(R.string.try_force_register_sent, requestCount),
+                    android.widget.Toast.LENGTH_SHORT);
+        }, "mipush-force-register").start();
     }
 
     public static void sendXMPPReconnectRequest(Context context) {
-        new InternalMessenger(context).send(
-                new Intent(PushConstants.ACTION_RESET_CONNECTION));
+        try (InternalMessenger messenger = new InternalMessenger(context)) {
+            messenger.send(new Intent(PushConstants.ACTION_RESET_CONNECTION));
+        }
     }
 
     public static void setXMPPServer(Context context, String newHost) {
@@ -108,8 +154,7 @@ public class SettingUtils {
 
     public static void shareLogs(Context context) {
         context.startActivity(new Intent()
-                .setComponent(new ComponentName(Constants.SERVICE_APP_NAME,
-                        Constants.SHARE_LOG_COMPONENT_NAME)));
+                .setComponent(new ComponentName(context, ShareLogActivity.class)));
     }
 
     public static @NonNull Uri saveConfigurationUri(Context context, Intent data) {
